@@ -1,25 +1,19 @@
-# App-Vorlage
+# NFD Calculator
 
-Grundgerüst der NFD-Apps: läuft auf GrapheneOS, wird von GitHub gebaut und über Obtainium aktualisiert.
-Kotlin und Jetpack Compose, ab Android 11, keine Google-Dienste.
+Taschenrechner, Formeln und Währungen für Android, auch ohne Google (GrapheneOS). **Stand:** 0.1, frühe Version.
 
-**Wie eine NFD-App aussieht und funktioniert, steht in [NFD-APPS.md](NFD-APPS.md).**
+- Rechner mit Verlauf, Prozent, Klammern und wissenschaftlichen Tasten. Rechnet dezimal genau, 0,1 + 0,2 ist 0,3
+- Formeln für Elektrotechnik, Motoren, Kabel und Wicklungen. Jede lässt sich nach jeder Größe umstellen, mit Einheiten
+- Eigene Formeln eintippen, die App stellt sie selbst um
+- Währungen, mehrere auf einmal, auch mit dem eigenen Kurs vom Wechselhaus. Offline mit den zuletzt geladenen Kursen
+- Sicherung in einen Ordner, als lesbare Datei
 
-## Neue App anlegen
+Internet nur für die Wechselkurse, keine Google-Dienste. Kurse: [exchange-api](https://github.com/fawazahmed0/exchange-api) (CC0). Alle Angaben ohne Gewähr, bei Leitungen gelten zusätzlich die örtlichen Vorschriften.
 
-1. Oben auf **Use this template > Create a new repository**, Sichtbarkeit **Public**.
-2. Unter **Settings > Secrets and variables > Actions** das Secret `KEYSTORE_PASSWORD` anlegen: zufällig, mindestens
-   32 Zeichen. Auch im Passwort-Manager speichern, ohne es gibt es später keine Updates mehr.
-3. In `app.properties` Name und ID eintragen und auf `main` pushen.
-4. Unter **Actions > Signaturschlüssel erzeugen** auf **Run workflow**. Danach baut GitHub das erste Release.
+## Installieren
 
-Jeder Push auf `main` ergibt ein neues Release. `dev` wird gebaut und im Emulator getestet.
-Diese README danach durch eine eigene ersetzen und `NFD-APPS.md` in der neuen App löschen, sie wird nur hier gepflegt.
+In [Obtainium](https://github.com/ImranR98/Obtainium) die Adresse dieses Repos eintragen: `https://github.com/NFD-Joel/NFD-Calculator`
 
-## Installieren (Text für die README der App)
+## Für Entwickler
 
-In [Obtainium](https://github.com/ImranR98/Obtainium) "Add App" wählen und die Adresse des Repos eintragen:
-
-```
-https://github.com/NFD-Joel/MeineApp
-```
+Aufbau und Gestaltung stehen im [Profil der NFD-Apps](https://github.com/NFD-Joel/app-template/blob/main/NFD-APPS.md). Entwickelt wird auf `dev`, jeder Push auf `main` ist ein Release.

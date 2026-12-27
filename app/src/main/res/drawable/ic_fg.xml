@@ -4,8 +4,8 @@
     android:viewportWidth="108" android:viewportHeight="108">
     <group android:pivotX="54" android:pivotY="54" android:scaleX="0.9" android:scaleY="0.9">
         <path android:strokeColor="#FFFFFF" android:strokeWidth="4.8" android:strokeLineCap="round" android:strokeLineJoin="round"
-            android:pathData="M42,34h24a8,8 0 0 1 8,8v24a8,8 0 0 1 -8,8h-24a8,8 0 0 1 -8,-8v-24a8,8 0 0 1 8,-8z" />
-        <path android:strokeColor="#FFFFFF" android:strokeWidth="4.8" android:strokeLineCap="round" android:strokeLineJoin="round"
-            android:pathData="M45,54h18" />
+            android:pathData="M43,33h22a5,5 0 0 1 5,5v32a5,5 0 0 1 -5,5h-22a5,5 0 0 1 -5,-5v-32a5,5 0 0 1 5,-5zM47,43.500h14" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="5.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M47,55h0.01M54,55h0.01M61,55h0.01M47,65h0.01M54,65h0.01M61,65h0.01" />
     </group>
 </vector>

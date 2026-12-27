@@ -2,30 +2,28 @@ package com.xaytag.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.xaytag.app.BuildConfig
-import com.xaytag.app.LocalAccents
 import com.xaytag.app.R
 
+/** Soll das Handy beim Tippen kurz antworten? */
+val LocalTouch = staticCompositionLocalOf { true }
+
 @Composable
-fun Root(model: AppModel) {
+fun Root(model: CalcModel) {
     val snack = remember { SnackbarHostState() }
     val message = model.message
     LaunchedEffect(message) {
@@ -34,63 +32,73 @@ fun Root(model: AppModel) {
         if (result == SnackbarResult.ActionPerformed) message.undo?.invoke()
         if (model.message === message) model.message = null
     }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-            if (model.settings) SettingsScreen(model) else Home(model)
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground, LocalTouch provides model.store.settings.vibrate) {
+            when (val s = model.screen) {
+                is Screen.Use -> UseScreen(model, s)
+                is Screen.Edit -> EditScreen(model, s)
+                Screen.AddMoney -> AddMoneyScreen(model)
+                Screen.Settings -> SettingsScreen(model)
+                null -> Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f)) { when (model.tab) { Tab.CALC -> CalcTab(model); Tab.FORMULAS -> FormulasTab(model); Tab.MONEY -> MoneyTab(model) } }
+                    // Beide Leisten sind gleich hoch, damit beim Auswählen nichts verrutscht.
+                    if (model.selected.isEmpty()) Actions { Tab.entries.forEach { t -> Action(t.icon, t.label, if (t == model.tab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, t == model.tab) { model.show(t) } } }
+                    else Selection(model)
+                }
+            }
         }
-        BackHandler(model.settings || model.selected.isNotEmpty()) { if (model.selected.isNotEmpty()) model.selected = emptySet() else model.settings = false }
+        BackHandler(model.screen != null || model.selected.isNotEmpty(), model::back)
         SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = 76.dp))
     }
 }
 
 @Composable
-private fun Home(model: AppModel) {
-    val colors = MaterialTheme.colorScheme
-    val state = rememberLazyListState()
-    Column(Modifier.fillMaxSize()) {
-        Header("Entries", "${model.entries.size} in total") { IconButton({ model.settings = true }) { Icon(painterResource(R.drawable.settings), "Settings") } }
-        LazyColumn(
-            Modifier.weight(1f).dragSelect(state, model.entries.map { it.id }, model.selected, { at -> state.indexAt(at)?.let { model.entries.getOrNull(it)?.id } }) { model.selected = it },
-            state, PaddingValues(12.dp, 0.dp, 12.dp, 16.dp),
-        ) {
-            items(model.entries, { it.id }) { e ->
-                val on = e.id in model.selected
-                Row(
-                    Modifier.padding(bottom = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                        .background(if (on) colors.primary.copy(alpha = 0.18f).compositeOver(colors.surfaceContainerLow) else colors.surfaceContainerLow)
-                        .selectable({ model.tap(e) }) { model.selected += e.id }.semantics { selected = on }.padding(16.dp, 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Stroke(LocalAccents.current.line(e.color)?.takeIf { model.accents } ?: colors.outline)
-                    Text(e.title, Modifier.padding(start = 16.dp), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
+private fun Selection(model: CalcModel) = Actions {
+    val ids = model.selected
+    val red = MaterialTheme.colorScheme.error
+    var rate by remember { mutableStateOf<String?>(null) }
+    Action(R.drawable.close, "${ids.size} selected", MaterialTheme.colorScheme.primary) { model.selected = emptySet() }
+    when (model.tab) {
+        Tab.CALC -> {
+            val list = model.entries(ids)
+            if (list.size == 1) Action(R.drawable.edit, "Edit") { model.reuse(list[0]) }
+            Action(R.drawable.copy, "Copy") { model.copy(list.joinToString("\n") { "${model.format.dress(it.text)} = ${model.format.dress(it.result)}" }) }
+            Action(R.drawable.trash, "Delete", red) { model.deleteHistory(ids) }
         }
-        // Beide Leisten sind gleich hoch, damit beim Auswählen nichts verrutscht.
-        Actions {
-            if (model.selected.isEmpty()) Action(R.drawable.plus, "New", colors.primary, onClick = model::add)
-            else {
-                Action(R.drawable.close, "${model.selected.size} selected", colors.primary) { model.selected = emptySet() }
-                Action(R.drawable.trash, "Delete", colors.error, onClick = model::delete)
-            }
+        Tab.FORMULAS -> {
+            val on = ids.any { it !in model.store.data.stars }
+            Action(R.drawable.star, if (on) "Favorite" else "Unfavorite") { model.star(ids, on) }
+            if (model.store.data.own.any { it.id in ids }) Action(R.drawable.trash, "Delete", red) { model.deleteFormulas(ids) }
+        }
+        Tab.MONEY -> {
+            if (ids.size == 1) Action(R.drawable.rate, "Own rate") { if (ids.first() == model.store.settings.home) model.message = Message("Own rates are given in ${ids.first()}. Choose another currency, or change this in the settings.") else rate = ids.first() }
+            Action(R.drawable.top, "To top") { model.moneyUp(ids) }
+            Action(R.drawable.trash, "Remove", red) { model.removeMoney(ids) }
         }
     }
+    rate?.let { OwnRateDialog(model, it) { rate = null } }
 }
 
 @Composable
-private fun SettingsScreen(model: AppModel) = Column(Modifier.fillMaxSize()) {
-    BackHeader("Settings", null, { model.settings = false })
-    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp, 0.dp, 12.dp, 80.dp)) {
-        item { SectionTitle("Appearance") }
-        item {
-            Card {
-                Line(null, "Color accents", "Small colored marks. Turn off to keep everything grey.", Modifier.toggleable(model.accents, role = Role.Switch, onValueChange = model::showAccents)) { Switch(model.accents, null, Modifier.padding(start = 12.dp)) }
-                val icon = rememberAppIcon("com.xaytag.app.MainActivity", "com.xaytag.app.Icon")
-                var now by remember { mutableStateOf(icon.current) }
-                IconPicker("App icon", R.drawable.ic_fg, icon, now) { now = it }
-            }
-        }
-        item { SectionTitle("About") }
-        item { Card { Line(null, "Version ${BuildConfig.VERSION_NAME}", "No internet, no Google services.") } }
-    }
-}
+fun MainHeader(model: CalcModel, title: String, sub: String, more: @Composable RowScope.() -> Unit = {}) = Header(title, sub) { more(); IconButton({ model.open(Screen.Settings) }) { Icon(painterResource(R.drawable.settings), "Settings") } }
+
+@Composable
+fun Plus(name: String, modifier: Modifier, onClick: () -> Unit) = Box(
+    modifier.padding(16.dp).size(60.dp).clip(RoundedCornerShape(21.dp)).background(MaterialTheme.colorScheme.primaryContainer).clickable(onClick = onClick).semantics { contentDescription = name }, Alignment.Center,
+) { Icon(painterResource(R.drawable.plus), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) }
+
+/** Fläche einer Zeile, gewählt mit etwas Blau. */
+@Composable
+fun rowColor(on: Boolean) = MaterialTheme.colorScheme.run { if (on) primary.copy(alpha = 0.18f).compositeOver(surfaceContainerLow) else surfaceContainerLow }
+
+@Composable
+fun Hint(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+
+/** Kleiner Knopf in einer Karte, grau, aktiv blau. */
+@Composable
+fun Soft(name: String, modifier: Modifier = Modifier, active: Boolean = false, onClick: () -> Unit) = Box(
+    modifier.heightIn(min = 44.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = onClick).padding(14.dp, 8.dp), Alignment.Center,
+) { Text(name, color = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+
+@Composable
+fun plainField() = Color.Transparent.let { TextFieldDefaults.colors(focusedContainerColor = it, unfocusedContainerColor = it, focusedIndicatorColor = it, unfocusedIndicatorColor = it) }

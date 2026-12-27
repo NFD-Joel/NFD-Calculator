@@ -13,18 +13,15 @@ Stand: Dezember 2026
 | NFD Notes | NFD-Notes | `com.xaytag.notes` | Notizen, Checklisten, Aufnahmen als eigene Einträge |
 | NFD Mail | NFD-Mail | `com.xaytag.mail` | einzige App mit Internet, eigenes Paket `com.xaytag.mail`, Schlüssel-Alias `nfdmail` |
 | NFD Calendar | NFD-Calendar | `com.xaytag.calendar` | Jahr, Monat, Tag, Liste, Aufgaben, Wochenzeiten |
-| NFD Phone | NFD-Phone | `com.xaytag.phone` | Telefon und Kontakte, eigener Anrufbildschirm, Kontakte bleiben im Speicher von Android |
-| NFD Messages | NFD-Messages | `com.xaytag.messages` | SMS und MMS, Codes und Firmen getrennt, Nachrichten bleiben im Speicher von Android |
-| NFD Clock | NFD-Clock | `com.xaytag.clock` | Wecker, Timer, Stoppuhr, Weltuhr, klingelt auch vor dem ersten Entsperren |
 
-Geplant: Taschenrechner, Abgleich (siehe 7).
+Geplant: NFD Phone (Telefon und Kontakte in einem), Uhr, Taschenrechner, ein Sync-Punkt für alle Apps mit Abgleich.
 
 ## 2. Grundsätze
 
 - Läuft auf GrapheneOS ohne Einschränkung, keine Google-Dienste, kein Firebase, keine Play Services.
 - Jede App hat ein eigenes öffentliches Repo und kommt über Obtainium.
 - Funktioniert vollständig ohne Server und ohne Konto. Abgleich ist immer nur ein Zusatz.
-- Internet nur für Mail und für den Abgleich mit dem eigenen Server. Sonst fehlt die Berechtigung ganz, und in den Einstellungen steht „No internet, no Google services.“
+- Internet nur, wenn die App ohne es keinen Sinn ergibt. Sonst fehlt die Berechtigung ganz, und in den Einstellungen steht „No internet, no Google services.“
 - Berechtigungen erst fragen, wenn man die Funktion benutzt. Ein Nein darf nichts kaputt machen.
 - Oberfläche auf Englisch, einfache Wörter, keine Fachbegriffe. Code-Kommentare auf Deutsch.
 - Die App muss schnell bleiben. Vor jedem Release mit vielen Einträgen messen.
@@ -66,8 +63,6 @@ Geplant: Taschenrechner, Abgleich (siehe 7).
 - **Papierkorb**, leert sich nach 30 Tagen, einstellbar.
 - **Zurück-Taste** führt immer einen Schritt zurück: erst Auswahl, dann Unterseite, dann App. Halb Eingegebenes geht nie still verloren.
 - **Gesten** sind Abkürzungen. Alles muss auch ohne sie erreichbar sein.
-- **Bild oder Video groß:** nach unten wischen schließt, das Bild folgt dabei dem Finger. Zwei Finger und Doppeltippen vergrößern, auch bei Videos. Seitlich wischen blättert. Vergrößert verschiebt ein Finger nur. Dafür immer `ZoomBox` nehmen.
-- **Datum wählen:** immer `PickDate`. Ein anderes Jahr behält Tag und Monat.
 - Tippfläche mindestens 44 hoch. Jedes Symbol ohne Wort hat eine Beschreibung für Vorlese-Funktionen.
 
 **Einstellungen, immer in dieser Reihenfolge:** Appearance (Startansicht, Color accents, App icon), Inhalte der App, Reminders, Backup, Trash, About mit Version.
@@ -93,7 +88,6 @@ Geplant: Taschenrechner, Abgleich (siehe 7).
 - Datenbank erweitern: Version erhöhen, Spalte mit Standardwert, und einen Test mit der alten Datenbank schreiben.
 - **Sicherung:** Der Nutzer wählt einen Ordner. Gesichert wird beim Verlassen der App, wenn sich etwas geändert hat. Das Format ist offen und ohne die App lesbar (Markdown, `.ics`, `.vcf`). Bei Tagesdateien bleiben die letzten 14.
 - Wiederherstellen fügt hinzu und überschreibt nie Neueres.
-- **Abgleich (geplant):** ein Docker-Container für alle Apps, auf dem eigenen Server. Eingerichtet wird er **in jeder App einzeln** (Server, Anmeldung, an oder aus), es gibt keine eigene Sync-App. Ziel: private Sicherung, mehrere Geräte, Zugriff von überall. Betrifft Notes, Calendar, Phone und Messages. Ohne eingetragenen Server baut die App keine Verbindung auf.
 - Zeiten im Kalender sind Ortszeit: 14 Uhr bleibt 14 Uhr.
 
 ## 8. Sperren
@@ -107,8 +101,6 @@ Geplant: Taschenrechner, Abgleich (siehe 7).
 
 - Es ist immer nur ein Wecker gestellt, für die nächste Erinnerung. `USE_EXACT_ALARM`, ohne Google.
 - Nach Neustart, Update, Uhr- und Zeitzonenwechsel neu stellen. Verpasstes nachholen.
-- Was nachts klingeln muss, funktioniert auch nach einem Neustart vor dem Entsperren: Daten im `createDeviceProtectedStorageContext()`, `directBootAware`, `LOCKED_BOOT_COMPLETED`. GrapheneOS startet von selbst neu. `scripts/device-test.sh` in NFD-Clock prüft das mit PIN und echtem Neustart.
-- Wecker mit `setAlarmClock` und einem Vordergrunddienst vom Typ `systemExempted`. Ist der Weckbildschirm offen, wechselt die Meldung auf einen leisen Kanal, sonst verdeckt sie ihn.
 - Benachrichtigung mit „Done“ und „In 10 minutes“, auf dem Sperrbildschirm ohne Inhalt.
 
 ## 10. Technik
@@ -116,18 +108,7 @@ Geplant: Taschenrechner, Abgleich (siehe 7).
 - Kotlin, Jetpack Compose (BOM 2024.12.01), Gradle 8.11.1, JDK 17, SDK 35, ab Android 11. Möglichst keine weiteren Bibliotheken, nichts mit nativem Code.
 - Paket immer `com.xaytag.app`, nach außen zählt nur `id` in `app.properties`: `com.xaytag.<name>`.
 - `core/` ohne Android und mit Tests, `data/` für Speicher und System, `ui/` für Bildschirme.
-- Nur eine Activity: `AppActivity`. Ausnahme ist der Anrufbildschirm in NFD Phone, weil er über dem Sperrbildschirm liegt und nicht von außen startbar sein darf.
-- Was etwas auslöst (anrufen, löschen), geht nie über die von außen erreichbare `AppActivity`, sondern über einen nicht exportierten Empfänger.
-- Kommt in einer Liste oben etwas dazu, muss sie mitscrollen, wenn man oben steht. `LazyColumn` tut das von selbst nicht.
-- Gesperrte Nummern stehen in der Sperrliste von Android (`BlockedNumberContract`). Phone und Messages benutzen dieselbe.
-- Eine Nachrichten-App muss `READ_CELL_BROADCASTS` anfordern, sonst hält Android 15 sie für unvollständig.
-- Die Zusammenfassung einer Meldungsgruppe erst mit der letzten Meldung löschen, sonst verschwinden alle anderen mit.
-- Brauchen NFD-Apps Daten voneinander: `ContentProvider` mit eigener Berechtigung vom Typ `dangerous`, damit Android den Nutzer fragt, und nur das Nötigste herausgeben. Vorbild: `DaysProvider` in NFD Calendar. Beide Seiten brauchen `<queries>`.
-- Eigene Klänge erzeugt `scripts/tones.py` in NFD-Clock, damit keine fremden Rechte im Spiel sind.
-- In Tests Textfelder über `EditText` suchen, sonst trifft man den Platzhalter. Bilder von Fehlern sofort machen, nach dem Test ist schon aufgeräumt.
-- Klappt etwas im System nicht (SMS, MMS, Netz), immer den Grund in einfachen Worten anzeigen, nie nur „failed“.
-- MMS lassen sich im Emulator prüfen: `scripts/mmsc.py` in NFD-Messages ist ein kleines MMS-Zentrum.
-- Versionsname des Releases kommt aus der App, nie fest in `build.yml` eintragen.
+- Nur eine Activity: `AppActivity`.
 - Tempo: Zahlen und viele kleine Texte zeichnen statt einzeln setzen. Teures im Hintergrund rechnen. Nachbarseiten erst nach dem Start vorbereiten.
 
 **Bausteine in diesem Repo, unverändert übernehmen**
@@ -137,7 +118,6 @@ Geplant: Taschenrechner, Abgleich (siehe 7).
 | `Theme.kt`, `res/font` | Farben, Schrift, Ecken |
 | `ui/Kit.kt` | Kopf, Leiste, Karten, Zeilen, Datum und Uhrzeit wählen, Auswahl, Farbfelder |
 | `ui/AppIcon.kt` | Icon-Farben und ihre Auswahl |
-| `ui/Zoom.kt` | Bilder und Videos groß: vergrößern, nach unten wischen schließt |
 | `ui/DragSelect.kt` | Auswählen durch Ziehen |
 | `ui/Dialogs.kt`, `ui/PasswordDialog.kt` | Name, Bestätigung, Passwort |
 | `data/Unlock.kt` | Fingerabdruck und PIN |

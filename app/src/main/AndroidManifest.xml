@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Neue Berechtigungen auch in app.properties erlauben. -->
-    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Neue Berechtigungen auch in app.properties erlauben. Internet nur für die Wechselkurse. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
+        android:name=".App"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_rules"
         android:hasFragileUserData="true"
@@ -16,7 +17,14 @@
             android:name=".AppActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize">
+            <!-- Taschenrechner-Taste auf Tastaturen -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.APP_CALCULATOR" />
+            </intent-filter>
+        </activity>
 
         <!-- Ein Eintrag je Icon-Farbe, immer nur einer ist an. Namen nie ändern, sonst verschwindet das Icon vom Startbildschirm. -->
         <activity-alias
