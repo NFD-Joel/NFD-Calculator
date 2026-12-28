@@ -40,6 +40,8 @@ class CalcModel(application: Application) : AndroidViewModel(application) {
     var selected by mutableStateOf<Set<String>>(emptySet())
     val format get() = store.settings.let { Format(it.comma, it.digits) }
 
+    /** Von einer Kachel aus. */
+    fun jump(t: Tab) { screen = null; show(t) }
     fun show(t: Tab) { tab = t; selected = emptySet(); if (t == Tab.MONEY) freshRates() }
     fun open(s: Screen) { screen = s; selected = emptySet() }
     fun back() {

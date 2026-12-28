@@ -219,5 +219,27 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <!-- Kacheln für die Schnelleinstellungen -->
+        <service
+            android:name="com.xaytag.app.data.CalculatorTile"
+            android:exported="true"
+            android:icon="@drawable/calc"
+            android:label="Calculator"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name="com.xaytag.app.data.CurrencyTile"
+            android:exported="true"
+            android:icon="@drawable/money"
+            android:label="Currency"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
