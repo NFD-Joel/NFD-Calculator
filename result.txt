@@ -1,0 +1,9 @@
+
+com.xaytag.app.DeviceTest:.......
+com.xaytag.app.TilesTest:.
+
+Time: 139.747
+
+OK (8 tests)
+
+
