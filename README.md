@@ -1,6 +1,6 @@
 # NFD Calculator
 
-Taschenrechner, Formeln und Währungen für Android, auch ohne Google (GrapheneOS). **Stand:** 0.1, frühe Version.
+Taschenrechner, Formeln und Währungen für Android, auch ohne Google (GrapheneOS). **Stand:** 0.2, frühe Version.
 
 - Rechner mit Verlauf, Prozent, Klammern und wissenschaftlichen Tasten. Rechnet dezimal genau, 0,1 + 0,2 ist 0,3
 - Formeln für Elektrotechnik, Motoren, Kabel und Wicklungen. Jede lässt sich nach jeder Größe umstellen, mit Einheiten

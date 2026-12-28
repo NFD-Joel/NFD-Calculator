@@ -65,6 +65,8 @@ fun SettingsScreen(model: CalcModel) {
                     Line(null, "Source", "Free daily rates from the exchange-api project" + if (store.checked > 0) ", loaded ${ago(store.checked)}" else "")
                 }
             }
+            item { SectionTitle("Quick settings tiles") }
+            item { TileList { model.message = Message(it) } }
             item { SectionTitle("Backup") }
             item {
                 Card {
